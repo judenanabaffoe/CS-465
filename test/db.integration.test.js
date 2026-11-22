@@ -1,0 +1,67 @@
+// Module Four: tests against a REAL MongoDB. Skipped automatically when mongod is not running.
+// Uses a separate database (travlr_test) so your travlr data is never touched.
+const test = require('node:test');
+const assert = require('node:assert');
+const mongoose = require('mongoose');
+const Trip = require('../app_api/models/travlr');
+const db = require('../app_api/models/db');
+const { seed, tripsFile } = require('../app_api/models/seed');
+const records = JSON.parse(require('fs').readFileSync(tripsFile, 'utf8'));
+
+const baseUri = process.env.MONGODB_URI || db.defaultUri;
+const testUri = baseUri.replace(/\/[^/?]*(\?|$)/, '/travlr_test$1');
+let up = false;
+
+test.before(async () => {
+  try {
+    await db.connect(testUri);
+    up = true;
+  } catch (err) {
+    console.log(`# MongoDB not reachable (${err.message.split('(')[0].trim()}): skipping integration tests`);
+  }
+});
+
+test.after(async () => {
+  if (up) await mongoose.connection.dropDatabase();
+  await db.disconnect();
+});
+
+test('seeding loads every trip from trips.json', async (t) => {
+  if (!up) return t.skip('MongoDB not running');
+  await Trip.init(); // build the unique index
+  await seed(Trip, records);
+  assert.strictEqual(await Trip.countDocuments(), records.length);
+});
+
+test('seeding twice does not create duplicates', async (t) => {
+  if (!up) return t.skip('MongoDB not running');
+  await seed(Trip, records);
+  assert.strictEqual(await Trip.countDocuments(), records.length);
+});
+
+test('listAll returns stored trips as plain JSON-able objects, soonest first', async (t) => {
+  if (!up) return t.skip('MongoDB not running');
+  const trips = await Trip.listAll();
+  assert.strictEqual(trips.length, records.length);
+  assert.deepStrictEqual(trips.map((x) => x.code), ['GALR210314', 'DAWR210315', 'CLAR210621']);
+  const json = JSON.parse(JSON.stringify(trips[0]));
+  assert.strictEqual(json.name, 'Gale Reef');
+  assert.strictEqual(json.perPerson, 799);
+  assert.strictEqual(typeof json.start, 'string');
+});
+
+test('findByCode finds one trip and returns null for an unknown code', async (t) => {
+  if (!up) return t.skip('MongoDB not running');
+  assert.strictEqual((await Trip.findByCode('dawr210315')).name, "Dawson's Reef");
+  assert.strictEqual(await Trip.findByCode('ZZZZ999999'), null);
+});
+
+test('the unique index on code rejects a duplicate trip', async (t) => {
+  if (!up) return t.skip('MongoDB not running');
+  await assert.rejects(() => Trip.create(records[0]), (err) => err.code === 11000);
+});
+
+test('the database refuses an invalid trip', async (t) => {
+  if (!up) return t.skip('MongoDB not running');
+  await assert.rejects(() => Trip.create({ ...records[0], code: 'BAD' }), { name: 'ValidationError' });
+});

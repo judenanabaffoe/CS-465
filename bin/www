@@ -8,6 +8,9 @@ var app = require('../app');
 var debug = require('debug')('travlr:server');
 var http = require('http');
 
+// MODULE 4: open the MongoDB connection (see app_api/models/db.js)
+var db = require('../app_api/models/db');
+
 /**
  * Get port from environment and store in Express.
  */
@@ -26,6 +29,12 @@ var server = http.createServer(app);
  */
 
 server.listen(port);
+
+// The site keeps running if MongoDB is down: pages that need trips answer 503 until it is back.
+db.connect().catch(function (err) {
+  console.error(err.message);
+});
+db.closeOnExit();
 server.on('error', onError);
 server.on('listening', onListening);
 

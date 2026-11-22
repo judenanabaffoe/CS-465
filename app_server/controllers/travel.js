@@ -1,4 +1,5 @@
-const data = require('../models/data');
+// MODULE 4: trips now come from MongoDB through the Mongoose Trip model
+const Trip = require('../../app_api/models/travlr');
 
 const dateFmt = new Intl.DateTimeFormat('en-US', {
   month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC'
@@ -18,13 +19,13 @@ const toViewModel = (trip) => ({
 /* GET travel view */
 const travel = async (req, res, next) => {
   try {
-    const trips = (await data.read('trips')).map(toViewModel);
+    const trips = (await Trip.listAll()).map(toViewModel);
     res.render('travel', {
       title: 'Travlr Getaways - Travel',
       trips
     });
   } catch (err) {
-    next(err);
+    next(err); // a 503 from the model renders the error page
   }
 };
 

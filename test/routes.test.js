@@ -1,10 +1,14 @@
 // Module Three checks: every page is rendered from JSON through routes -> controllers -> HBS views.
 // Run with: npm test   (Node's built-in test runner, no extra dependencies)
 const test = require('node:test');
+const { mock } = require('node:test');
 const assert = require('node:assert');
 const http = require('http');
 const app = require('../app');
 const data = require('../app_server/models/data');
+// Module 4: /travel reads trips from MongoDB; these page tests stand in for the database
+// (the real database is exercised in test/db.test.js and test/db.integration.test.js).
+const Trip = require('../app_api/models/travlr');
 
 let server;
 let base;
@@ -16,12 +20,17 @@ const get = async (p) => {
 const count = (html, re) => (html.match(re) || []).length;
 
 test.before(async () => {
+  const seedTrips = (await data.read('trips')).map((t) => new Trip(t).toObject());
+  mock.method(Trip, 'listAll', async () => seedTrips);
   server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, resolve));
   base = `http://127.0.0.1:${server.address().port}`;
 });
 
-test.after(() => server.close());
+test.after(() => {
+  mock.restoreAll();
+  server.close();
+});
 
 test('GET / renders home from home.json and news.json', async () => {
   const home = await data.read('home');

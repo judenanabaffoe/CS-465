@@ -18,6 +18,9 @@ var newsRouter = require('./app_server/routes/news');
 var aboutRouter = require('./app_server/routes/about');
 var contactRouter = require('./app_server/routes/contact');
 
+// MODULE 4: JSON API backed by MongoDB (Mongoose models live in app_api/models)
+var apiRouter = require('./app_api/routes/index');
+
 var app = express();
 
 // view engine setup - views live in app_server/views
@@ -44,6 +47,9 @@ app.use('/meals', mealsRouter);
 app.use('/news', newsRouter);
 app.use('/about', aboutRouter);
 app.use('/contact', contactRouter);
+
+// MODULE 4: /api/trips and /api/trips/:tripCode return JSON
+app.use('/api', apiRouter);
 
 // catch 404 and forward to error handler
 app.use(function(req, res, next) {
