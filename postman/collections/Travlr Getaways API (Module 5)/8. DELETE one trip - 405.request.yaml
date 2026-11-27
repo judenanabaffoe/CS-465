@@ -1,0 +1,14 @@
+$kind: http-request
+name: 8. DELETE one trip -> 405
+description: ""
+url: "{{baseUrl}}/api/trips/GALR210314"
+method: DELETE
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 405", () => pm.response.to.have.status(405));
+      pm.test("Allow header lists GET", () => pm.expect(pm.response.headers.get("Allow")).to.eql("GET"));
+    language: text/javascript
+order: 8000

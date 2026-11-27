@@ -1,9 +1,29 @@
-// MODULE 4: API routes. Mounted at /api in app.js.
+// MODULE 5: RESTful routes for the API. Mounted at /api in app.js.
+//   GET /api/trips            -> every trip
+//   GET /api/trips/:tripCode  -> one trip by its code
+// Naming: plural nouns for collections, one :tripCode parameter for a single trip.
 const express = require('express');
 const router = express.Router();
 const tripsController = require('../controllers/trips');
 
-router.get('/trips', tripsController.tripsList);
-router.get('/trips/:tripCode', tripsController.tripsFindByCode);
+// 405 tells a client the URL exists but not for that HTTP method
+const methodNotAllowed = (allowed) => (req, res) => {
+  res.set('Allow', allowed).status(405).json({
+    message: `${req.method} is not allowed on ${req.originalUrl}. Allowed: ${allowed}`
+  });
+};
+
+router.route('/trips')
+  .get(tripsController.tripsList)
+  .all(methodNotAllowed('GET'));
+
+router.route('/trips/:tripCode')
+  .get(tripsController.tripsFindByCode)
+  .all(methodNotAllowed('GET'));
+
+// Anything else under /api answers in JSON (not the site's HTML error page)
+router.use((req, res) => {
+  res.status(404).json({ message: `No API route for ${req.method} ${req.originalUrl}` });
+});
 
 module.exports = router;

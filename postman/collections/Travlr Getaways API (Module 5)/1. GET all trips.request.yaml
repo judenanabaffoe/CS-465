@@ -1,0 +1,18 @@
+$kind: http-request
+description: "Collection endpoint: returns every trip as a JSON array."
+url: "{{baseUrl}}/api/trips"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Content-Type is JSON", () => pm.expect(pm.response.headers.get("Content-Type")).to.include("application/json"));
+      const trips = pm.response.json();
+      pm.test("Body is an array of 3 trips", () => { pm.expect(trips).to.be.an("array"); pm.expect(trips.length).to.eql(3); });
+      pm.test("Every trip has the schema fields", () => trips.forEach(t => ["code","name","length","start","resort","perPerson","image","description"].forEach(f => pm.expect(t).to.have.property(f))));
+      pm.test("perPerson is a number and description is an array", () => trips.forEach(t => { pm.expect(t.perPerson).to.be.a("number"); pm.expect(t.description).to.be.an("array"); }));
+      pm.test("Trips are sorted soonest first", () => pm.expect(trips.map(t => t.code)).to.eql(["GALR210314","DAWR210315","CLAR210621"]));
+    language: text/javascript
+order: 1000
