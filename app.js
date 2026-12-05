@@ -20,6 +20,8 @@ var contactRouter = require('./app_server/routes/contact');
 
 // MODULE 4: JSON API backed by MongoDB (Mongoose models live in app_api/models)
 var apiRouter = require('./app_api/routes/index');
+// MODULE 6: CORS for the Angular admin app and JSON error responses under /api
+var apiMiddleware = require('./app_api/middleware');
 
 var app = express();
 
@@ -49,7 +51,7 @@ app.use('/about', aboutRouter);
 app.use('/contact', contactRouter);
 
 // MODULE 4: /api/trips and /api/trips/:tripCode return JSON
-app.use('/api', apiRouter);
+app.use('/api', apiMiddleware.cors, apiRouter, apiMiddleware.jsonErrors);
 
 // catch 404 and forward to error handler
 app.use(function(req, res, next) {

@@ -1,6 +1,9 @@
-// MODULE 5: RESTful routes for the API. Mounted at /api in app.js.
-//   GET /api/trips            -> every trip
-//   GET /api/trips/:tripCode  -> one trip by its code
+// RESTful routes for the API. Mounted at /api in app.js.
+//   GET    /api/trips            -> every trip
+//   POST   /api/trips            -> add a trip
+//   GET    /api/trips/:tripCode  -> one trip by its code
+//   PUT    /api/trips/:tripCode  -> update a trip
+//   DELETE /api/trips/:tripCode  -> remove a trip
 // Naming: plural nouns for collections, one :tripCode parameter for a single trip.
 const express = require('express');
 const router = express.Router();
@@ -15,11 +18,14 @@ const methodNotAllowed = (allowed) => (req, res) => {
 
 router.route('/trips')
   .get(tripsController.tripsList)
-  .all(methodNotAllowed('GET'));
+  .post(tripsController.tripsAdd)
+  .all(methodNotAllowed('GET, POST'));
 
 router.route('/trips/:tripCode')
   .get(tripsController.tripsFindByCode)
-  .all(methodNotAllowed('GET'));
+  .put(tripsController.tripsUpdate)
+  .delete(tripsController.tripsDelete)
+  .all(methodNotAllowed('GET, PUT, DELETE'));
 
 // Anything else under /api answers in JSON (not the site's HTML error page)
 router.use((req, res) => {

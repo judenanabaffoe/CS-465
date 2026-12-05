@@ -65,3 +65,27 @@ test('the database refuses an invalid trip', async (t) => {
   if (!up) return t.skip('MongoDB not running');
   await assert.rejects(() => Trip.create({ ...records[0], code: 'BAD' }), { name: 'ValidationError' });
 });
+
+// ---- Module Six: write operations against the real database ---------------------
+
+test('addTrip, updateByCode and deleteByCode round-trip through MongoDB', async (t) => {
+  if (!up) return t.skip('MongoDB not running');
+  const added = await Trip.addTrip({ ...records[0], code: 'ADDT220101', name: 'Added Trip' });
+  assert.strictEqual(added.code, 'ADDT220101');
+  assert.strictEqual((await Trip.findByCode('addt220101')).name, 'Added Trip');
+
+  const updated = await Trip.updateByCode('ADDT220101', { name: 'Renamed Trip', perPerson: 123.45 });
+  assert.strictEqual(updated.name, 'Renamed Trip');
+  assert.strictEqual((await Trip.findByCode('ADDT220101')).perPerson, 123.45);
+  assert.strictEqual(await Trip.updateByCode('NOPE000000', { name: 'x' }), null);
+
+  assert.strictEqual(await Trip.deleteByCode('ADDT220101'), true);
+  assert.strictEqual(await Trip.findByCode('ADDT220101'), null);
+  assert.strictEqual(await Trip.deleteByCode('ADDT220101'), false);
+});
+
+test('addTrip rejects a duplicate code and an invalid trip', async (t) => {
+  if (!up) return t.skip('MongoDB not running');
+  await assert.rejects(() => Trip.addTrip(records[0]), (err) => err.code === 11000);
+  await assert.rejects(() => Trip.addTrip({ ...records[0], code: 'OKAY220101', perPerson: -1 }), { name: 'ValidationError' });
+});

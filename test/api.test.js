@@ -81,10 +81,10 @@ test('malformed trip code -> 400 JSON, and the database is never asked', async (
 });
 
 test('wrong HTTP method -> 405 JSON with an Allow header', async () => {
-  for (const [method, path] of [['POST', '/api/trips'], ['DELETE', '/api/trips'], ['PUT', '/api/trips/GALR210314'], ['DELETE', '/api/trips/GALR210314']]) {
+  for (const [method, path] of [['PATCH', '/api/trips'], ['DELETE', '/api/trips'], ['PUT', '/api/trips'], ['POST', '/api/trips/GALR210314'], ['PATCH', '/api/trips/GALR210314']]) {
     const res = await fetch(base + path, { method });
     assert.strictEqual(res.status, 405, `${method} ${path}`);
-    assert.strictEqual(res.headers.get('allow'), 'GET');
+    assert.strictEqual(res.headers.get('allow'), path === '/api/trips' ? 'GET, POST' : 'GET, PUT, DELETE');
     isJson(res);
   }
 });

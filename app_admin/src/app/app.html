@@ -1,0 +1,12 @@
+<nav class="navbar navbar-expand navbar-dark bg-dark mb-4">
+  <div class="container">
+    <a class="navbar-brand" routerLink="/">Travlr Getaways <span class="text-secondary">Admin</span></a>
+    <ul class="navbar-nav me-auto">
+      <li class="nav-item"><a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Trips</a></li>
+      <li class="nav-item"><a class="nav-link" routerLink="/add-trip" routerLinkActive="active">Add trip</a></li>
+    </ul>
+  </div>
+</nav>
+<main class="container pb-5">
+  <router-outlet />
+</main>

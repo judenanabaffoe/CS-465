@@ -1,6 +1,6 @@
 # Travlr Getaways (CS 465)
 
-Modules Four and Five: MongoDB database, Mongoose schema, seed data, and a RESTful JSON API (`app_api`) that the Express site (`app_server`) consumes over HTTP.
+Modules Four to Six: MongoDB database, Mongoose schema, seed data, a RESTful JSON API (`app_api`) with full CRUD, the Express customer site (`app_server`) that consumes it over HTTP, and an Angular admin single-page app (`app_admin`).
 
 ## Folder map
 
@@ -8,6 +8,8 @@ Modules Four and Five: MongoDB database, Mongoose schema, seed data, and a RESTf
 - `app_api/models/travlr.js` the Trip schema (validation, unique code) and model
 - `app_api/models/seed.js` loads `data/trips.json` into the `trips` collection
 - `app_api/controllers/trips.js` and `app_api/routes/index.js` the REST API (separation of concerns: the only code that talks to MongoDB)
+- `app_api/middleware.js` CORS for the Angular app and JSON error responses under /api
+- `app_admin/` the Angular admin SPA (its own `package.json`; see "Admin SPA" below)
 - `app_server/` the customer-facing site (routes, controllers, Handlebars views). Its travel controller requests `/api/trips` and renders the JSON; it never queries the database itself
 - `postman/collections/travlr-api.postman_collection.json` Postman tests for the API
 - `data/trips.json` the sample trips used for seeding
@@ -43,13 +45,16 @@ mongosh:
 
 `npm test` runs everything. The database tests that need a running MongoDB use a separate `travlr_test` database and skip themselves when MongoDB is not running.
 
-## REST API (Module Five)
+## REST API (Modules Five and Six)
 
 | Method and URL | Success | Errors |
 |---|---|---|
 | GET /api/trips | 200, JSON array of every trip, soonest first | 503 database down, 500 unexpected |
+| POST /api/trips | 201, the saved trip, with a Location header | 400 invalid data (one message per field), 409 code already exists, 503 |
 | GET /api/trips/:tripCode | 200, one trip object (e.g. GALR210314, case-insensitive) | 400 malformed code, 404 no such trip, 503, 500 |
-| any other method on those URLs | | 405 with an Allow: GET header |
+| PUT /api/trips/:tripCode | 200, the updated trip (the code cannot change) | 400 malformed code or invalid data, 404, 503 |
+| DELETE /api/trips/:tripCode | 204, no body | 400 malformed code, 404, 503 |
+| any other method on those URLs | | 405 with an Allow header listing the supported methods |
 | any other URL under /api | | 404 JSON |
 
 Every response, including errors, is JSON with a `message` field. If the API is hosted somewhere else, set `API_URL` (for example `http://localhost:3000`) before `npm start` and the site will request trips from there.
@@ -58,7 +63,29 @@ Every response, including errors, is JSON with a `message` field. If the API is 
 
 1. Start MongoDB, run `npm run seed`, then `npm start`.
 2. In Postman choose Import and pick `postman/collections/travlr-api.postman_collection.json`.
-3. Open the collection and click Run. All 9 requests and their 28 checks should pass.
+3. Open the collection and click Run, keeping the requests in order. All 20 requests and their 58 checks should pass. The collection adds a trip, edits it, then deletes it, so it can be run again.
 4. Or send single requests, for example GET http://localhost:3000/api/trips/GALR210314.
 
-The collection checks the status code, JSON content type, the shape of the data (list for all trips, one object for a single trip) and the error cases (404, 400, 405).
+The collection checks the status code, JSON content type, the shape of the data (list for all trips, one object for a single trip) and the error cases (404, 400, 409, 405). Requests 7 to 15 exercise POST, PUT and DELETE.
+
+## Admin SPA (Module Six)
+
+`app_admin` is an Angular app (standalone components, TypeScript, Bootstrap) for managing trips.
+
+- `src/app/models/trip.ts` the Trip type
+- `src/app/services/trip-data.service.ts` the only code that talks to the API: GET, POST, PUT, DELETE
+- `src/app/trip-listing/` loads every trip and shows one card each
+- `src/app/trip-card/` one trip as a reusable card with Edit and Delete
+- `src/app/trip-form/` the form shared by the add and edit screens
+- `src/app/add-trip/` and `src/app/edit-trip/` the Add trip and Edit trip screens
+- `src/app/api.config.ts` where the API and the images live (default http://localhost:3000)
+
+To run it (the Express app must be running too, with MongoDB seeded):
+
+1. `cd app_admin`
+2. `npm install`
+3. `npm start`, then open http://localhost:4200
+
+Add a trip, then check it in three places: the card list in the SPA, http://localhost:3000/api/trips, and the public site at http://localhost:3000/travel. Edit and delete work from the cards.
+
+Angular tests (mock data, no API or database needed): `cd app_admin` then `npm test -- --watch=false`. The Express server allows the SPA's origin through CORS; set `CORS_ORIGIN` if the SPA is served from somewhere other than http://localhost:4200.

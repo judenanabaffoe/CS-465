@@ -67,6 +67,43 @@ tripSchema.statics.findByCode = function (code) {
   return this.findOne({ code: String(code).toUpperCase() }).lean().exec();
 };
 
+// MODULE 6: write operations. Each one loads or builds a document and calls save(),
+// so every schema validator (code pattern, price >= 0, image extension, ...) runs.
+const EDITABLE = ['name', 'length', 'start', 'resort', 'perPerson', 'image', 'description'];
+
+// Only these fields may come from a client; anything else in the body is ignored.
+function pick(data) {
+  const out = {};
+  for (const key of EDITABLE) if (data && data[key] !== undefined) out[key] = data[key];
+  return out;
+}
+
+// Add a new trip. Rejects with ValidationError (bad data) or code 11000 (duplicate code).
+tripSchema.statics.addTrip = async function (data) {
+  assertConnected(this);
+  const doc = new this({ ...pick(data), code: data && data.code });
+  await doc.save();
+  return doc.toObject();
+};
+
+// Update a trip found by its code. The code itself is the identifier and cannot change.
+// Resolves to null when there is no such trip.
+tripSchema.statics.updateByCode = async function (code, data) {
+  assertConnected(this);
+  const doc = await this.findOne({ code: String(code).toUpperCase() });
+  if (!doc) return null;
+  doc.set(pick(data));
+  await doc.save();
+  return doc.toObject();
+};
+
+// Delete a trip by code. Resolves to true when one was removed, false when none matched.
+tripSchema.statics.deleteByCode = async function (code) {
+  assertConnected(this);
+  const result = await this.deleteOne({ code: String(code).toUpperCase() });
+  return result.deletedCount === 1;
+};
+
 // Without this check Mongoose waits ~10 s before failing; throw a clear 503 right away.
 function assertConnected(model) {
   if (model.db.readyState !== 1) {
