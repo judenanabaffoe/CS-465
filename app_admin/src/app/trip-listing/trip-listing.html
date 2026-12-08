@@ -1,6 +1,8 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">Trips</h1>
-  <a class="btn btn-primary" routerLink="/add-trip">Add trip</a>
+  @if (auth.isLoggedIn()) {
+    <a class="btn btn-primary" routerLink="/add-trip">Add trip</a>
+  }
 </div>
 
 @if (notice()) {
@@ -21,7 +23,7 @@
 <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
   @for (trip of trips(); track trip.code) {
     <div class="col">
-      <app-trip-card [trip]="trip" (deleteRequested)="delete($event)" />
+      <app-trip-card [trip]="trip" [canEdit]="auth.isLoggedIn()" (deleteRequested)="delete($event)" />
     </div>
   }
 </div>

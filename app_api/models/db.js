@@ -50,5 +50,6 @@ const closeOnExit = () => {
 
 // Make sure the Trip model is registered whenever this module is loaded.
 require('./travlr');
+require('./user');
 
 module.exports = { connect, disconnect, isConnected, closeOnExit, defaultUri };

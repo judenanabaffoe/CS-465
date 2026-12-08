@@ -2,7 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { MOCK_TRIPS } from '../testing';
+import { AuthService } from '../auth/auth.service';
+import { MOCK_TRIPS, fakeAuth } from '../testing';
 import { TripDataService } from '../services/trip-data.service';
 import { TripListing } from './trip-listing';
 
@@ -12,16 +13,20 @@ describe('TripListing', () => {
   const el = () => fixture.nativeElement as HTMLElement;
   const cards = () => el().querySelectorAll('app-trip-card');
 
+  let loggedIn = true;
+
   async function create() {
     await TestBed.configureTestingModule({
       imports: [TripListing],
-      providers: [provideRouter([]), { provide: TripDataService, useValue: api }]
+      providers: [provideRouter([]), { provide: TripDataService, useValue: api },
+        { provide: AuthService, useValue: fakeAuth(loggedIn) }]
     }).compileComponents();
     fixture = TestBed.createComponent(TripListing);
     await fixture.whenStable();
   }
 
   beforeEach(() => {
+    loggedIn = true;
     api = { getTrips: vi.fn(() => of(MOCK_TRIPS)), deleteTrip: vi.fn(() => of(undefined)) };
   });
 
@@ -70,5 +75,21 @@ describe('TripListing', () => {
     await fixture.whenStable();
     expect(cards().length).toBe(2);
     expect(el().querySelector('.alert-danger')?.textContent).toContain('No trip with code GALR210314');
+  });
+
+  it('logged out: shows the trips but no Add, Edit or Delete controls', async () => {
+    loggedIn = false;
+    await create();
+    expect(cards().length).toBe(2);
+    expect(el().querySelector('a[href="/add-trip"]')).toBeNull();
+    expect(el().querySelector('.edit-btn')).toBeNull();
+    expect(el().querySelector('.delete-btn')).toBeNull();
+  });
+
+  it('logged in: shows Add, Edit and Delete', async () => {
+    await create();
+    expect(el().querySelector('a[href="/add-trip"]')).not.toBeNull();
+    expect(el().querySelectorAll('.edit-btn').length).toBe(2);
+    expect(el().querySelectorAll('.delete-btn').length).toBe(2);
   });
 });

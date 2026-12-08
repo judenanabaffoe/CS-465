@@ -19,7 +19,8 @@ Modules Four to Six: MongoDB database, Mongoose schema, seed data, a RESTful JSO
 1. Install and start MongoDB (Community Server) on the default port 27017.
 2. `npm install`
 3. `npm run seed` (clears and reloads the `trips` collection in the `travlr` database)
-4. `npm start`, then open:
+4. Create the first admin account (Module Seven): `npm run create-admin -- "Your Name" you@example.com "a long password"` (password at least 8 characters). Set `JWT_SECRET` to a long random string first, or tokens stop working every time the server restarts.
+5. `npm start`, then open:
    - http://localhost:3000/travel (page built from MongoDB)
    - http://localhost:3000/api/trips (all trips as JSON)
    - http://localhost:3000/api/trips/GALR210314 (one trip as JSON)
@@ -50,10 +51,12 @@ mongosh:
 | Method and URL | Success | Errors |
 |---|---|---|
 | GET /api/trips | 200, JSON array of every trip, soonest first | 503 database down, 500 unexpected |
-| POST /api/trips | 201, the saved trip, with a Location header | 400 invalid data (one message per field), 409 code already exists, 503 |
+| POST /api/trips (login required) | 201, the saved trip, with a Location header | 401 no or bad token, 400 invalid data (one message per field), 409 code already exists, 503 |
 | GET /api/trips/:tripCode | 200, one trip object (e.g. GALR210314, case-insensitive) | 400 malformed code, 404 no such trip, 503, 500 |
-| PUT /api/trips/:tripCode | 200, the updated trip (the code cannot change) | 400 malformed code or invalid data, 404, 503 |
-| DELETE /api/trips/:tripCode | 204, no body | 400 malformed code, 404, 503 |
+| PUT /api/trips/:tripCode (login required) | 200, the updated trip (the code cannot change) | 401, 400 malformed code or invalid data, 404, 503 |
+| DELETE /api/trips/:tripCode (login required) | 204, no body | 401, 400 malformed code, 404, 503 |
+| POST /api/login | 200, `{ token }` | 400 missing email or password, 401 incorrect email or password (same answer for both), 503 |
+| POST /api/register | 201, `{ token }` | 400 invalid, 401 not allowed, 409 email taken, 503 |
 | any other method on those URLs | | 405 with an Allow header listing the supported methods |
 | any other URL under /api | | 404 JSON |
 
@@ -63,10 +66,24 @@ Every response, including errors, is JSON with a `message` field. If the API is 
 
 1. Start MongoDB, run `npm run seed`, then `npm start`.
 2. In Postman choose Import and pick `postman/collections/travlr-api.postman_collection.json`.
-3. Open the collection and click Run, keeping the requests in order. All 20 requests and their 58 checks should pass. The collection adds a trip, edits it, then deletes it, so it can be run again.
+3. In the collection's Variables tab set `adminEmail` and `adminPassword` to the admin you created with `npm run create-admin`. Open the collection and click Run, keeping the requests in order. All 34 requests and their 83 checks should pass. The first requests log in and store the token; the collection sends it as a Bearer token on everything else. The collection adds a trip, edits it, then deletes it, so it can be run again.
 4. Or send single requests, for example GET http://localhost:3000/api/trips/GALR210314.
 
 The collection checks the status code, JSON content type, the shape of the data (list for all trips, one object for a single trip) and the error cases (404, 400, 409, 405). Requests 7 to 15 exercise POST, PUT and DELETE.
+
+## Security (Module Seven)
+
+How it works:
+
+- **Passwords** are never stored. Each user gets a random salt and the password is hashed with scrypt (Node's built-in `crypto`); login compares in constant time. Minimum length is 8.
+- **Login** (`POST /api/login`) checks the password and returns a signed JSON Web Token (HS256, expires after `JWT_EXPIRES_IN`, default 1h). A wrong password and an unknown email give the identical 401 so the API does not reveal which emails exist.
+- **Protected endpoints** (`POST`, `PUT`, `DELETE` on `/api/trips`) run `requireAuth` first (`app_api/auth.js`). It needs an `Authorization: Bearer <token>` header, verifies the signature and expiry, and pins the algorithm to HS256 so "alg: none" tokens are refused. Missing, expired and invalid tokens all get 401. Reading trips (GET) stays public because the customer site needs it.
+- **Registration** is open only while there are no users (so the first admin can be created); after that `POST /api/register` needs an admin's token. `npm run create-admin` does the same thing from the command line.
+- **Angular app**: `AuthService` keeps the token (localStorage) and works out whether it has expired; an HTTP interceptor adds it to API calls (to our API only) and signs the user out on a 401; a route guard keeps logged-out visitors off the add and edit screens; the navbar, trip cards and listing hide Add, Edit and Delete until you are logged in. The guard and hidden buttons are convenience: the API refuses unauthenticated writes by itself, which is what actually protects the data.
+
+Settings: `JWT_SECRET` (required in real use; if unset the server makes a random one at startup and warns, so logins end at every restart), `JWT_EXPIRES_IN`, `CORS_ORIGIN`.
+
+Known limits: no login rate limiting or account lockout; the token is in localStorage so a cross-site-scripting bug could expose it (the app never renders HTML from data); every account is an admin (one role); use HTTPS in production, since a bearer token sent over plain HTTP can be read in transit.
 
 ## Admin SPA (Module Six)
 

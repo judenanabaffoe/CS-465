@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const mongoose = require('mongoose');
 const Trip = require('../app_api/models/travlr');
+const User = require('../app_api/models/user');
 const db = require('../app_api/models/db');
 const { seed, tripsFile } = require('../app_api/models/seed');
 const records = JSON.parse(require('fs').readFileSync(tripsFile, 'utf8'));
@@ -88,4 +89,20 @@ test('addTrip rejects a duplicate code and an invalid trip', async (t) => {
   if (!up) return t.skip('MongoDB not running');
   await assert.rejects(() => Trip.addTrip(records[0]), (err) => err.code === 11000);
   await assert.rejects(() => Trip.addTrip({ ...records[0], code: 'OKAY220101', perPerson: -1 }), { name: 'ValidationError' });
+});
+
+test('users: register stores a hash (not the password), login lookup works, duplicate email is refused', async (t) => {
+  if (!up) return t.skip('MongoDB not running');
+  await User.init();
+  await User.deleteMany({});
+  assert.strictEqual(await User.countAll(), 0);
+  const u = await User.register({ name: 'Admin', email: 'Admin@Example.com', password: 'a long password' });
+  assert.strictEqual(await User.countAll(), 1);
+  const found = await User.findByEmail('admin@example.com');
+  assert.strictEqual(String(found._id), String(u._id));
+  assert.ok(found.hash && found.salt && found.hash !== 'a long password');
+  assert.strictEqual(await found.validPassword('a long password'), true);
+  assert.strictEqual(await found.validPassword('wrong'), false);
+  await assert.rejects(() => User.register({ name: 'Again', email: 'admin@example.com', password: 'another long one' }), (e) => e.code === 11000);
+  await assert.rejects(() => User.register({ name: 'Weak', email: 'weak@example.com', password: 'short' }), (e) => e.status === 400);
 });

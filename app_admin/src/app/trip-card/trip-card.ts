@@ -14,6 +14,8 @@ import { Trip } from '../models/trip';
 })
 export class TripCard {
   readonly trip = input.required<Trip>();
+  // false when logged out: the card then shows no Edit or Delete
+  readonly canEdit = input(false);
   readonly deleteRequested = output<Trip>();
 
   protected readonly imageBase = inject(IMAGE_BASE_URL);

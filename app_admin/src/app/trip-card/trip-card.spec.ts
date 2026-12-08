@@ -15,6 +15,7 @@ describe('TripCard', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(TripCard);
     fixture.componentRef.setInput('trip', MOCK_TRIPS[0]);
+    fixture.componentRef.setInput('canEdit', true);
     await fixture.whenStable();
   });
 
@@ -52,5 +53,13 @@ describe('TripCard', () => {
     await fixture.whenStable();
     expect(el().querySelector('.delete-btn')).toBeTruthy();
     expect(el().textContent).not.toContain('Delete this trip?');
+  });
+
+  it('shows no Edit or Delete when the viewer is logged out', async () => {
+    fixture.componentRef.setInput('canEdit', false);
+    await fixture.whenStable();
+    expect(el().querySelector('.edit-btn')).toBeNull();
+    expect(el().querySelector('.delete-btn')).toBeNull();
+    expect(el().textContent).toContain('Gale Reef');
   });
 });

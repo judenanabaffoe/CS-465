@@ -8,6 +8,13 @@ const http = require('http');
 const fs = require('fs');
 const app = require('../app');
 const Trip = require('../app_api/models/travlr');
+const jwt = require('jsonwebtoken');
+const { jwtSecret } = require('../app_api/config');
+
+// Since Module 7 these endpoints need a login token; these tests are about the trip
+// behaviour, so every request here carries a valid one. (test/auth.test.js covers what
+// happens without it.)
+const token = () => jwt.sign({ sub: 'u1', email: 'admin@example.com' }, jwtSecret(), { algorithm: 'HS256', expiresIn: '5m' });
 
 const records = JSON.parse(fs.readFileSync(`${__dirname}/../data/trips.json`, 'utf8'));
 const valid = { ...records[0], code: 'NEWT220101' };
@@ -24,7 +31,7 @@ test.after(() => server.close());
 
 const send = (method, path, body, headers = {}) => fetch(base + path, {
   method,
-  headers: body === undefined ? headers : { 'Content-Type': 'application/json', ...headers },
+  headers: { Authorization: `Bearer ${token()}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
   body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body)
 });
 

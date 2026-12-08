@@ -13,6 +13,7 @@
       <p class="card-text small">{{ paragraph }}</p>
     }
   </div>
+  @if (canEdit()) {
   <div class="card-footer d-flex gap-2">
     @if (!confirming()) {
       <a class="btn btn-outline-primary btn-sm edit-btn" [routerLink]="['/edit-trip', trip().code]">Edit</a>
@@ -23,4 +24,5 @@
       <button type="button" class="btn btn-secondary btn-sm cancel-btn" (click)="confirming.set(false)">Cancel</button>
     }
   </div>
+  }
 </div>

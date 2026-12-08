@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../auth/auth.service';
 import { describeError } from '../models/api-error';
 import { Trip } from '../models/trip';
 import { TripCard } from '../trip-card/trip-card';
@@ -12,6 +13,7 @@ import { TripDataService } from '../services/trip-data.service';
   templateUrl: './trip-listing.html'
 })
 export class TripListing {
+  protected readonly auth = inject(AuthService);
   private readonly tripData = inject(TripDataService);
 
   protected readonly trips = signal<Trip[]>([]);

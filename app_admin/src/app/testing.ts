@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { Trip } from './models/trip';
 
 // Mock trips used by the component tests (same shape the API returns).
@@ -13,3 +14,14 @@ export const MOCK_TRIPS: Trip[] = [
     description: ['Only paragraph.']
   }
 ];
+
+// A signed-in or signed-out AuthService stand-in for component tests.
+export function fakeAuth(loggedIn: boolean) {
+  return { isLoggedIn: signal(loggedIn), token: signal(loggedIn ? 'x' : null), refreshClock: () => {}, logout: vi.fn() };
+}
+
+// Builds a token with the given expiry (seconds since epoch); the signature is not checked client-side.
+export function fakeJwt(exp: number): string {
+  const enc = (o: object) => btoa(JSON.stringify(o)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+  return `${enc({ alg: 'HS256', typ: 'JWT' })}.${enc({ sub: 'u1', exp })}.sig`;
+}

@@ -3,8 +3,15 @@
     <a class="navbar-brand" routerLink="/">Travlr Getaways <span class="text-secondary">Admin</span></a>
     <ul class="navbar-nav me-auto">
       <li class="nav-item"><a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Trips</a></li>
-      <li class="nav-item"><a class="nav-link" routerLink="/add-trip" routerLinkActive="active">Add trip</a></li>
+      @if (auth.isLoggedIn()) {
+        <li class="nav-item"><a class="nav-link" routerLink="/add-trip" routerLinkActive="active">Add trip</a></li>
+      }
     </ul>
+    @if (auth.isLoggedIn()) {
+      <button type="button" class="btn btn-outline-light btn-sm logout-btn" (click)="logout()">Log out</button>
+    } @else {
+      <a class="btn btn-outline-light btn-sm login-link" routerLink="/login">Log in</a>
+    }
   </div>
 </nav>
 <main class="container pb-5">
