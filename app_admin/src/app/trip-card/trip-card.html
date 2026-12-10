@@ -1,0 +1,28 @@
+<div class="card h-100 shadow-sm trip-card">
+  <img class="card-img-top" [src]="imageBase + '/' + trip().image" [alt]="trip().name" />
+  <div class="card-body">
+    <h2 class="card-title h5">{{ trip().name }}</h2>
+    <p class="text-muted small mb-2">{{ trip().code }}</p>
+    <ul class="list-unstyled mb-3">
+      <li>{{ trip().length }}</li>
+      <li>Starts {{ trip().start | date: 'MMMM d, y' : 'UTC' }}</li>
+      <li>{{ trip().resort }}</li>
+      <li class="fw-bold">{{ trip().perPerson | currency }} per person</li>
+    </ul>
+    @for (paragraph of trip().description; track $index) {
+      <p class="card-text small">{{ paragraph }}</p>
+    }
+  </div>
+  @if (canEdit()) {
+  <div class="card-footer d-flex gap-2">
+    @if (!confirming()) {
+      <a class="btn btn-outline-primary btn-sm edit-btn" [routerLink]="['/edit-trip', trip().code]">Edit</a>
+      <button type="button" class="btn btn-outline-danger btn-sm delete-btn" (click)="confirming.set(true)">Delete</button>
+    } @else {
+      <span class="align-self-center small">Delete this trip?</span>
+      <button type="button" class="btn btn-danger btn-sm confirm-btn" (click)="confirmDelete()">Yes, delete</button>
+      <button type="button" class="btn btn-secondary btn-sm cancel-btn" (click)="confirming.set(false)">Cancel</button>
+    }
+  </div>
+  }
+</div>

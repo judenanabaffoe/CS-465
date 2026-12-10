@@ -1,0 +1,6 @@
+<h1 class="h3 mb-3">Add trip</h1>
+@if (error()) {
+  <div class="alert alert-danger" role="alert">{{ error() }}</div>
+}
+<app-trip-form submitLabel="Add trip" [saving]="saving()" [serverErrors]="fieldErrors()"
+  (submitted)="save($event)" (cancelled)="cancel()" />

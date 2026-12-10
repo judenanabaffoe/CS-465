@@ -1,0 +1,57 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label" for="code">Trip code</label>
+      <input id="code" class="form-control" formControlName="code" placeholder="GALR210314" [class.is-invalid]="invalid('code')" />
+      <div class="invalid-feedback">{{ serverErrors()['code'] || 'Use 4 letters followed by 6 digits, for example GALR210314.' }}</div>
+      @if (editing()) {
+        <div class="form-text">The code identifies the trip and cannot be changed.</div>
+      }
+    </div>
+    <div class="col-md-8">
+      <label class="form-label" for="name">Name</label>
+      <input id="name" class="form-control" formControlName="name" [class.is-invalid]="invalid('name')" />
+      <div class="invalid-feedback">{{ serverErrors()['name'] || 'Enter a name of 2 to 100 characters.' }}</div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="length">Length</label>
+      <input id="length" class="form-control" formControlName="length" placeholder="4 nights / 5 days" [class.is-invalid]="invalid('length')" />
+      <div class="invalid-feedback">{{ serverErrors()['length'] || 'Enter the trip length.' }}</div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="start">Start date</label>
+      <input id="start" type="date" class="form-control" formControlName="start" [class.is-invalid]="invalid('start')" />
+      <div class="invalid-feedback">{{ serverErrors()['start'] || 'Choose a start date.' }}</div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="perPerson">Price per person ($)</label>
+      <input id="perPerson" type="number" min="0" step="0.01" class="form-control" formControlName="perPerson" [class.is-invalid]="invalid('perPerson')" />
+      <div class="invalid-feedback">{{ serverErrors()['perPerson'] || 'Enter a price of 0 or more.' }}</div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="resort">Resort</label>
+      <input id="resort" class="form-control" formControlName="resort" placeholder="Emerald Bay, 3-stars" [class.is-invalid]="invalid('resort')" />
+      <div class="invalid-feedback">{{ serverErrors()['resort'] || 'Enter the resort.' }}</div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="image">Image file</label>
+      <input id="image" class="form-control" formControlName="image" list="image-options" placeholder="reef1.jpg" [class.is-invalid]="invalid('image')" />
+      <datalist id="image-options">
+        @for (img of images; track img) {
+          <option [value]="img"></option>
+        }
+      </datalist>
+      <div class="invalid-feedback">{{ serverErrors()['image'] || 'Use a .jpg, .jpeg or .png file name.' }}</div>
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="description">Description</label>
+      <textarea id="description" rows="6" class="form-control" formControlName="description" [class.is-invalid]="invalid('description')"></textarea>
+      <div class="invalid-feedback">{{ serverErrors()['description'] || 'Enter at least one paragraph.' }}</div>
+      <div class="form-text">Leave a blank line between paragraphs.</div>
+    </div>
+  </div>
+  <div class="d-flex gap-2 mt-4">
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Saving...' : submitLabel() }}</button>
+    <button type="button" class="btn btn-outline-secondary" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</form>

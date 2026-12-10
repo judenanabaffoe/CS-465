@@ -1,0 +1,26 @@
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-4">
+    <h1 class="h3 mb-3">Sign in</h1>
+    @if (notice) {
+      <div class="alert alert-info" role="status">{{ notice }}</div>
+    }
+    @if (error()) {
+      <div class="alert alert-danger" role="alert">{{ error() }}</div>
+    }
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="mb-3">
+        <label for="email" class="form-label">Email</label>
+        <input id="email" type="email" class="form-control" formControlName="email" autocomplete="username"
+          [class.is-invalid]="form.controls.email.touched && form.controls.email.invalid" />
+        <div class="invalid-feedback">Enter a valid email address.</div>
+      </div>
+      <div class="mb-3">
+        <label for="password" class="form-label">Password</label>
+        <input id="password" type="password" class="form-control" formControlName="password" autocomplete="current-password"
+          [class.is-invalid]="form.controls.password.touched && form.controls.password.invalid" />
+        <div class="invalid-feedback">Enter your password.</div>
+      </div>
+      <button type="submit" class="btn btn-primary w-100" [disabled]="working()">Sign in</button>
+    </form>
+  </div>
+</div>

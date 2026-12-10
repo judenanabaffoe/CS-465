@@ -1,0 +1,4 @@
+$kind: collection
+description: Tests for the Travlr REST API. Start MongoDB, run `npm run seed`, then `npm start` before running. Change the baseUrl variable if the app is not on port 3000.
+variables:
+  baseUrl: http://localhost:3000

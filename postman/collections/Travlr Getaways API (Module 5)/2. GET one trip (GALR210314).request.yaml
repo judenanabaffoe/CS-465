@@ -1,0 +1,16 @@
+$kind: http-request
+description: Single-trip endpoint, found with Mongoose findOne on the code field.
+url: "{{baseUrl}}/api/trips/GALR210314"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Content-Type is JSON", () => pm.expect(pm.response.headers.get("Content-Type")).to.include("application/json"));
+      const trip = pm.response.json();
+      pm.test("Body is ONE trip object, not an array", () => { pm.expect(trip).to.be.an("object"); pm.expect(Array.isArray(trip)).to.be.false; });
+      pm.test("It is Gale Reef at 799", () => { pm.expect(trip.code).to.eql("GALR210314"); pm.expect(trip.name).to.eql("Gale Reef"); pm.expect(trip.perPerson).to.eql(799); });
+    language: text/javascript
+order: 2000
